@@ -1,0 +1,30 @@
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: testdb
+      POSTGRES_PASSWORD: 1357924680q
+      POSTGRES_DB: mydb
+      TEST_DB_URL: postgres://testdb:1357924680q@postgres:5432/mydb?sslmode=disable
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./docker/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  goose:
+    build:
+      context: .
+      dockerfile: Dockerfile.goose
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./migrations:/migrations
+    environment:
+      GOOSE_DRIVER: postgres
+      GOOSE_DBSTRING: postgres://testdb:1357924680q@postgres:5432/mydb?sslmode=disable
